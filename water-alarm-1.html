@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>喝水闹铃</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Noto+Sans+SC:wght@300;400;500&display=swap');
+
+  :root {
+    --water: #4fc3f7;
+    --water-deep: #0288d1;
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --text: #e8f4f8;
+    --text-dim: #607d8b;
+    --alarm: #ff5252;
+    --success: #69f0ae;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Noto Sans SC', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 16px 40px;
+    overflow-x: hidden;
+  }
+
+  /* Header */
+  .header {
+    width: 100%;
+    max-width: 400px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 28px;
+  }
+  .logo {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    color: var(--water);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .drop-icon {
+    width: 32px; height: 32px;
+    position: relative;
+  }
+  .drop-icon svg { width: 100%; height: 100%; }
+
+  /* Clock */
+  .clock-wrap {
+    width: 100%;
+    max-width: 400px;
+    text-align: center;
+    margin-bottom: 32px;
+  }
+  .clock {
+    font-family: 'Space Mono', monospace;
+    font-size: 56px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: 4px;
+    line-height: 1;
+    text-shadow: 0 0 40px rgba(79,195,247,0.3);
+  }
+  .date {
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-top: 6px;
+    letter-spacing: 1px;
+    font-weight: 300;
+  }
+
+  /* Main card */
+  .card {
+    width: 100%;
+    max-width: 400px;
+    background: var(--surface);
+    border-radius: 20px;
+    padding: 24px;
+    border: 1px solid rgba(79,195,247,0.1);
+    margin-bottom: 16px;
+  }
+
+  .card-title {
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  /* Time picker */
+  .time-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .time-input {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid rgba(79,195,247,0.2);
+    border-radius: 12px;
+    padding: 14px 16px;
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 22px;
+    text-align: center;
+    outline: none;
+    transition: border-color 0.2s;
+    cursor: pointer;
+  }
+  .time-input:focus {
+    border-color: var(--water);
+  }
+  .time-sep {
+    font-family: 'Space Mono', monospace;
+    font-size: 24px;
+    color: var(--water);
+    font-weight: 700;
+  }
+
+  /* Interval */
+  .interval-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .interval-label {
+    font-size: 14px;
+    color: var(--text-dim);
+  }
+  .interval-select {
+    background: var(--surface2);
+    border: 1px solid rgba(79,195,247,0.2);
+    border-radius: 10px;
+    padding: 8px 14px;
+    color: var(--text);
+    font-size: 14px;
+    outline: none;
+    cursor: pointer;
+    font-family: 'Noto Sans SC', sans-serif;
+  }
+
+  /* Set btn */
+  .btn-set {
+    width: 100%;
+    padding: 16px;
+    background: linear-gradient(135deg, var(--water-deep), var(--water));
+    border: none;
+    border-radius: 14px;
+    color: #0a0e1a;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: 'Noto Sans SC', sans-serif;
+    transition: all 0.2s;
+    letter-spacing: 1px;
+  }
+  .btn-set:hover { opacity: 0.9; transform: translateY(-1px); }
+  .btn-set:active { transform: translateY(0); }
+
+  /* Alarm list */
+  .alarms-wrap {
+    width: 100%;
+    max-width: 400px;
+  }
+  .alarm-item {
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    border: 1px solid rgba(79,195,247,0.08);
+    animation: slideIn 0.3s ease;
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .alarm-time {
+    font-family: 'Space Mono', monospace;
+    font-size: 18px;
+    color: var(--water);
+  }
+  .alarm-meta {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+  .alarm-del {
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 18px;
+    padding: 4px 8px;
+    border-radius: 8px;
+    transition: color 0.2s, background 0.2s;
+  }
+  .alarm-del:hover { color: var(--alarm); background: rgba(255,82,82,0.1); }
+
+  /* === ALARM RINGING OVERLAY === */
+  .alarm-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(10,14,26,0.97);
+    z-index: 100;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 30px 20px;
+  }
+  .alarm-overlay.active { display: flex; }
+
+  .alarm-ring-title {
+    font-size: 13px;
+    letter-spacing: 3px;
+    color: var(--water);
+    text-transform: uppercase;
+    font-family: 'Space Mono', monospace;
+    margin-bottom: 10px;
+  }
+  .alarm-ring-msg {
+    font-size: 22px;
+    font-weight: 500;
+    margin-bottom: 8px;
+    text-align: center;
+    color: var(--text);
+  }
+  .alarm-ring-sub {
+    font-size: 14px;
+    color: var(--text-dim);
+    text-align: center;
+    margin-bottom: 32px;
+  }
+
+  /* Water drop animation */
+  .drop-anim {
+    width: 80px; height: 80px;
+    margin-bottom: 32px;
+    position: relative;
+  }
+  .drop-anim svg {
+    width: 100%; height: 100%;
+    animation: dropPulse 1s ease-in-out infinite;
+  }
+  @keyframes dropPulse {
+    0%, 100% { transform: scale(1); filter: drop-shadow(0 0 8px rgba(79,195,247,0.6)); }
+    50% { transform: scale(1.15); filter: drop-shadow(0 0 24px rgba(79,195,247,1)); }
+  }
+
+  /* Camera section */
+  .camera-section {
+    width: 100%;
+    max-width: 360px;
+    margin-bottom: 20px;
+  }
+  .camera-hint {
+    font-size: 13px;
+    color: var(--text-dim);
+    text-align: center;
+    margin-bottom: 14px;
+  }
+  .video-wrap {
+    width: 100%;
+    border-radius: 16px;
+    overflow: hidden;
+    background: var(--surface2);
+    border: 2px solid rgba(79,195,247,0.3);
+    position: relative;
+    aspect-ratio: 4/3;
+    display: none;
+  }
+  .video-wrap.active { display: block; }
+  #videoEl {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .scan-line {
+    position: absolute;
+    left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--water), transparent);
+    animation: scan 2s linear infinite;
+    top: 0;
+  }
+  @keyframes scan {
+    from { top: 0; }
+    to { top: 100%; }
+  }
+  #canvasEl { display: none; }
+
+  /* Buttons in overlay */
+  .btn-camera {
+    width: 100%;
+    max-width: 360px;
+    padding: 16px;
+    background: var(--surface2);
+    border: 1.5px solid var(--water);
+    border-radius: 14px;
+    color: var(--water);
+    font-size: 15px;
+    cursor: pointer;
+    font-family: 'Noto Sans SC', sans-serif;
+    transition: all 0.2s;
+    margin-bottom: 10px;
+  }
+  .btn-camera:hover { background: rgba(79,195,247,0.1); }
+
+  .btn-capture {
+    width: 100%;
+    max-width: 360px;
+    padding: 16px;
+    background: linear-gradient(135deg, var(--water-deep), var(--water));
+    border: none;
+    border-radius: 14px;
+    color: #0a0e1a;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: 'Noto Sans SC', sans-serif;
+    transition: all 0.2s;
+    display: none;
+    margin-bottom: 10px;
+  }
+  .btn-capture.active { display: block; }
+
+  .analyzing-text {
+    font-size: 13px;
+    color: var(--water);
+    text-align: center;
+    display: none;
+    animation: blink 1s infinite;
+  }
+  .analyzing-text.active { display: block; }
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* Result */
+  .result-box {
+    width: 100%;
+    max-width: 360px;
+    background: var(--surface2);
+    border-radius: 14px;
+    padding: 16px 18px;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--text);
+    border: 1px solid rgba(79,195,247,0.15);
+    display: none;
+    margin-bottom: 16px;
+  }
+  .result-box.active { display: block; }
+  .result-box.success { border-color: var(--success); }
+  .result-box.fail { border-color: var(--alarm); }
+
+  .btn-dismiss {
+    width: 100%;
+    max-width: 360px;
+    padding: 16px;
+    background: var(--success);
+    border: none;
+    border-radius: 14px;
+    color: #0a0e1a;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: 'Noto Sans SC', sans-serif;
+    display: none;
+    margin-bottom: 10px;
+  }
+  .btn-dismiss.active { display: block; }
+
+  .btn-snooze {
+    width: 100%;
+    max-width: 360px;
+    padding: 12px;
+    background: none;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    color: var(--text-dim);
+    font-size: 13px;
+    cursor: pointer;
+    font-family: 'Noto Sans SC', sans-serif;
+    transition: all 0.2s;
+  }
+  .btn-snooze:hover { border-color: rgba(255,255,255,0.3); color: var(--text); }
+
+  /* Empty state */
+  .empty {
+    text-align: center;
+    padding: 24px;
+    color: var(--text-dim);
+    font-size: 14px;
+  }
+
+  /* Ripple bg */
+  .ripple-bg {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 600px; height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(79,195,247,0.03) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+    animation: ripplePulse 4s ease-in-out infinite;
+  }
+  @keyframes ripplePulse {
+    0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.5; }
+    50% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+  }
+</style>
+</head>
+<body>
+
+<div class="ripple-bg"></div>
+
+<div class="header">
+  <div class="logo">H₂O Alarm</div>
+  <div class="drop-icon">
+    <svg viewBox="0 0 32 32" fill="none">
+      <path d="M16 4C16 4 6 15 6 20.5C6 26.3 10.5 30 16 30C21.5 30 26 26.3 26 20.5C26 15 16 4 16 4Z" fill="url(#dg)" opacity="0.9"/>
+      <defs>
+        <linearGradient id="dg" x1="6" y1="4" x2="26" y2="30" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#4fc3f7"/>
+          <stop offset="1" stop-color="#0288d1"/>
+        </linearGradient>
+      </defs>
+    </svg>
+  </div>
+</div>
+
+<div class="clock-wrap">
+  <div class="clock" id="clock">00:00:00</div>
+  <div class="date" id="dateStr"></div>
+</div>
+
+<div class="card">
+  <div class="card-title">设置喝水提醒</div>
+  <div class="time-row">
+    <input class="time-input" type="number" id="inputHour" placeholder="08" min="0" max="23" value="8">
+    <div class="time-sep">:</div>
+    <input class="time-input" type="number" id="inputMin" placeholder="00" min="0" max="59" value="0">
+  </div>
+  <div class="interval-row">
+    <span class="interval-label">之后每隔</span>
+    <select class="interval-select" id="intervalSel">
+      <option value="0">仅提醒一次</option>
+      <option value="30">30 分钟</option>
+      <option value="60" selected>1 小时</option>
+      <option value="90">1.5 小时</option>
+      <option value="120">2 小时</option>
+    </select>
+  </div>
+  <button class="btn-set" onclick="addAlarm()">＋ 添加闹铃</button>
+</div>
+
+<div class="alarms-wrap" id="alarmsList">
+  <div class="empty" id="emptyHint">还没有设置闹铃，先加一个吧</div>
+</div>
+
+<!-- RINGING OVERLAY -->
+<div class="alarm-overlay" id="alarmOverlay">
+  <div class="alarm-ring-title">喝水时间到了</div>
+  <div class="alarm-ring-msg">💧 请喝一杯水</div>
+  <div class="alarm-ring-sub">拍下水杯才能关掉闹铃</div>
+
+  <div class="drop-anim">
+    <svg viewBox="0 0 80 80" fill="none">
+      <path d="M40 8C40 8 14 38 14 52C14 66.4 26 76 40 76C54 76 66 66.4 66 52C66 38 40 8 40 8Z" fill="url(#dg2)"/>
+      <defs>
+        <linearGradient id="dg2" x1="14" y1="8" x2="66" y2="76" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#4fc3f7"/>
+          <stop offset="1" stop-color="#0288d1"/>
+        </linearGradient>
+      </defs>
+    </svg>
+  </div>
+
+  <div class="camera-section">
+    <div class="camera-hint" id="cameraHint">开启摄像头，将水杯对准镜头</div>
+    <div class="video-wrap" id="videoWrap">
+      <video id="videoEl" autoplay playsinline muted></video>
+      <div class="scan-line"></div>
+    </div>
+    <canvas id="canvasEl"></canvas>
+  </div>
+
+  <button class="btn-camera" id="btnCamera" onclick="openCamera()">📷 开启摄像头</button>
+  <button class="btn-capture active" id="btnCapture" onclick="captureAndVerify()" style="display:none">✓ 拍照验证</button>
+  <div class="analyzing-text" id="analyzingText">AI 识别中，请稍候…</div>
+  <div class="result-box" id="resultBox"></div>
+  <button class="btn-dismiss" id="btnDismiss" onclick="dismissAlarm()">✓ 已喝水，关闭闹铃</button>
+  <button class="btn-snooze" onclick="snoozeAlarm()">😴 再等 5 分钟</button>
+</div>
+
+<audio id="alarmSound" loop>
+  <source src="data:audio/wav;base64," type="audio/wav">
+</audio>
+
+<script>
+// ─── Clock ───────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2,'0');
+  const m = String(now.getMinutes()).padStart(2,'0');
+  const s = String(now.getSeconds()).padStart(2,'0');
+  document.getElementById('clock').textContent = `${h}:${m}:${s}`;
+  const days = ['日','一','二','三','四','五','六'];
+  const mo = now.getMonth()+1;
+  const d = now.getDate();
+  document.getElementById('dateStr').textContent =
+    `${now.getFullYear()} / ${mo} / ${d}  星期${days[now.getDay()]}`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ─── Alarms storage ──────────────────────────────────
+let alarms = [];
+let checkInterval;
+let snoozeTimeout = null;
+let currentStream = null;
+let alarmRinging = false;
+
+// Simple beep using AudioContext
+let audioCtx = null;
+let beepNodes = [];
+
+function startBeep() {
+  try {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function beep() {
+      if (!alarmRinging) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.frequency.value = 880;
+      osc.type = 'sine';
+      gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
+      osc.start(audioCtx.currentTime);
+      osc.stop(audioCtx.currentTime + 0.4);
+      if (alarmRinging) setTimeout(beep, 1200);
+    }
+    beep();
+  } catch(e) {}
+}
+
+function stopBeep() {
+  alarmRinging = false;
+  if (audioCtx) { audioCtx.close(); audioCtx = null; }
+}
+
+// ─── Add alarm ───────────────────────────────────────
+function addAlarm() {
+  const h = parseInt(document.getElementById('inputHour').value);
+  const m = parseInt(document.getElementById('inputMin').value);
+  const interval = parseInt(document.getElementById('intervalSel').value);
+  if (isNaN(h) || isNaN(m) || h < 0 || h > 23 || m < 0 || m > 59) {
+    alert('请输入合法的时间');
+    return;
+  }
+  const alarm = {
+    id: Date.now(),
+    hour: h, min: m,
+    interval, // minutes
+    label: `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`,
+    nextFire: getNextFire(h, m),
+    active: true
+  };
+  alarms.push(alarm);
+  renderAlarms();
+  if (!checkInterval) checkInterval = setInterval(checkAlarms, 10000);
+  // Check immediately
+  checkAlarms();
+}
+
+function getNextFire(h, m) {
+  const now = new Date();
+  const fire = new Date();
+  fire.setHours(h, m, 0, 0);
+  if (fire <= now) fire.setDate(fire.getDate() + 1);
+  return fire;
+}
+
+function renderAlarms() {
+  const wrap = document.getElementById('alarmsList');
+  const empty = document.getElementById('emptyHint');
+  if (alarms.length === 0) {
+    wrap.innerHTML = '<div class="empty" id="emptyHint">还没有设置闹铃，先加一个吧</div>';
+    return;
+  }
+  wrap.innerHTML = alarms.map(a => `
+    <div class="alarm-item" id="alarm-${a.id}">
+      <div>
+        <div class="alarm-time">${a.label}</div>
+        <div class="alarm-meta">${a.interval ? `每 ${a.interval >= 60 ? (a.interval/60)+'小时' : a.interval+'分钟'} 重复` : '仅一次'}</div>
+      </div>
+      <button class="alarm-del" onclick="removeAlarm(${a.id})">×</button>
+    </div>
+  `).join('');
+}
+
+function removeAlarm(id) {
+  alarms = alarms.filter(a => a.id !== id);
+  renderAlarms();
+  if (alarms.length === 0) clearInterval(checkInterval);
+}
+
+// ─── Check alarms ────────────────────────────────────
+function checkAlarms() {
+  if (alarmRinging) return;
+  const now = new Date();
+  for (const alarm of alarms) {
+    if (!alarm.active) continue;
+    // Fire if within 30s window
+    const diff = now - alarm.nextFire;
+    if (diff >= 0 && diff < 30000) {
+      fireAlarm(alarm);
+      // Schedule next
+      if (alarm.interval > 0) {
+        alarm.nextFire = new Date(alarm.nextFire.getTime() + alarm.interval * 60000);
+      } else {
+        alarm.active = false;
+      }
+      renderAlarms();
+      break;
+    }
+  }
+}
+
+// ─── Fire alarm ──────────────────────────────────────
+function fireAlarm(alarm) {
+  alarmRinging = true;
+  document.getElementById('alarmOverlay').classList.add('active');
+  resetOverlayState();
+  startBeep();
+}
+
+function resetOverlayState() {
+  document.getElementById('videoWrap').classList.remove('active');
+  document.getElementById('btnCamera').style.display = 'block';
+  document.getElementById('btnCapture').style.display = 'none';
+  document.getElementById('analyzingText').classList.remove('active');
+  document.getElementById('resultBox').classList.remove('active','success','fail');
+  document.getElementById('resultBox').textContent = '';
+  document.getElementById('btnDismiss').classList.remove('active');
+  document.getElementById('cameraHint').textContent = '开启摄像头，将水杯对准镜头';
+  if (currentStream) {
+    currentStream.getTracks().forEach(t => t.stop());
+    currentStream = null;
+  }
+}
+
+function snoozeAlarm() {
+  stopBeep();
+  document.getElementById('alarmOverlay').classList.remove('active');
+  resetOverlayState();
+  snoozeTimeout = setTimeout(() => {
+    if (!alarmRinging) {
+      alarmRinging = true;
+      document.getElementById('alarmOverlay').classList.add('active');
+      resetOverlayState();
+      startBeep();
+    }
+  }, 5 * 60 * 1000);
+}
+
+function dismissAlarm() {
+  stopBeep();
+  document.getElementById('alarmOverlay').classList.remove('active');
+  resetOverlayState();
+}
+
+// ─── Camera ──────────────────────────────────────────
+async function openCamera() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' } }
+    });
+    currentStream = stream;
+    const video = document.getElementById('videoEl');
+    video.srcObject = stream;
+    document.getElementById('videoWrap').classList.add('active');
+    document.getElementById('btnCamera').style.display = 'none';
+    document.getElementById('btnCapture').style.display = 'block';
+    document.getElementById('cameraHint').textContent = '把水杯放在镜头前，点击拍照';
+  } catch (e) {
+    alert('无法访问摄像头，请确认已授权');
+  }
+}
+
+async function captureAndVerify() {
+  const video = document.getElementById('videoEl');
+  const canvas = document.getElementById('canvasEl');
+  canvas.width = video.videoWidth || 640;
+  canvas.height = video.videoHeight || 480;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(video, 0, 0);
+  const base64 = canvas.toDataURL('image/jpeg', 0.8).split(',')[1];
+
+  document.getElementById('btnCapture').style.display = 'none';
+  document.getElementById('analyzingText').classList.add('active');
+  document.getElementById('resultBox').classList.remove('active','success','fail');
+  document.getElementById('btnDismiss').classList.remove('active');
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 300,
+        messages: [{
+          role: 'user',
+          content: [
+            {
+              type: 'image',
+              source: { type: 'base64', media_type: 'image/jpeg', data: base64 }
+            },
+            {
+              type: 'text',
+              text: '请判断这张图片里是否有水杯、马克杯、饮料杯、水瓶、水壶等任何盛水/饮料的容器。\n\n请只回复 JSON 格式，不要有其他内容：\n{"found": true或false, "reason": "一句话说明原因，比如图中有一个白色马克杯"}\n\n严格只输出JSON，不要有任何多余字符。'
+            }
+          ]
+        }]
+      })
+    });
+    const data = await resp.json();
+    const raw = data.content?.find(b => b.type === 'text')?.text || '{}';
+    let result;
+    try { result = JSON.parse(raw.replace(/```json|```/g,'').trim()); }
+    catch { result = { found: false, reason: '识别出错，请重试' }; }
+
+    document.getElementById('analyzingText').classList.remove('active');
+    const box = document.getElementById('resultBox');
+    box.classList.add('active');
+
+    if (result.found) {
+      box.classList.add('success');
+      box.textContent = '✅ ' + (result.reason || '检测到水杯，请记得喝水！');
+      document.getElementById('btnDismiss').classList.add('active');
+    } else {
+      box.classList.add('fail');
+      box.textContent = '❌ ' + (result.reason || '没有看到水杯，请把水杯对准摄像头');
+      document.getElementById('btnCapture').style.display = 'block';
+    }
+  } catch (e) {
+    document.getElementById('analyzingText').classList.remove('active');
+    const box = document.getElementById('resultBox');
+    box.classList.add('active','fail');
+    box.textContent = '网络错误，请重试';
+    document.getElementById('btnCapture').style.display = 'block';
+  }
+}
+
+// ─── For testing: allow manual trigger ───────────────
+// Uncomment to test immediately:
+// setTimeout(() => fireAlarm({}), 2000);
+</script>
+</body>
+</html>
